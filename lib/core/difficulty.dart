@@ -1,3 +1,5 @@
+import 'level.dart';
+
 // dificuldade do número, baseada na "complexidade" do arquivo
 // allSolutions-9676-rank.txt (Emplake-data). Independe do nível de ferramentas.
 enum NumberDifficulty {
@@ -50,3 +52,12 @@ class NumberComplexity {
             i.toString().padLeft(4, '0'),
       ];
 }
+
+// combinações sem nenhum número com solução (verificado rodando o solver do
+// jogo nos 10000 números): no nível Difícil só há + - * / e |x|, e nenhum
+// número de complexidade 12 ou mais se resolve só com isso
+bool comboHasNumbers(Level level, NumberDifficulty difficulty) =>
+    !(level == Level.hard &&
+        (difficulty == NumberDifficulty.hard ||
+            difficulty == NumberDifficulty.veryHard ||
+            difficulty == NumberDifficulty.hardest));

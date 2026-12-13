@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:equaliza/core/difficulty.dart';
+import 'package:equaliza/core/level.dart';
+import 'package:equaliza/core/solver.dart';
 import 'package:equaliza/providers/auth_provider.dart';
 import 'package:equaliza/providers/game_provider.dart';
 import 'package:equaliza/providers/progress_repository.dart';
@@ -77,5 +79,21 @@ void main() {
     game.setDifficulty(null);
     expect(container.read(gameProvider).filter, isNull);
     expect(prefs.getString('game.difficulty'), isNull);
+  });
+
+  test('combinações sem números: nenhum dificílimo se resolve só com + - * /', () {
+    final table = _table();
+    const solver = Solver(Level.hard);
+    for (final d in [
+      NumberDifficulty.hard,
+      NumberDifficulty.veryHard,
+      NumberDifficulty.hardest,
+    ]) {
+      expect(comboHasNumbers(Level.hard, d), isFalse);
+      expect(table.numbersOf(d).where(solver.isSolvable), isEmpty,
+          reason: d.name);
+    }
+    expect(comboHasNumbers(Level.hard, NumberDifficulty.intermediate), isTrue);
+    expect(comboHasNumbers(Level.easy, NumberDifficulty.hardest), isTrue);
   });
 }

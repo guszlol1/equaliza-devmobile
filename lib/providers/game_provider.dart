@@ -195,10 +195,6 @@ class GameNotifier extends Notifier<GameState> {
     nextNumber();
   }
 
-  // quantas tentativas de solução valem a pena nos "dificílimos", que quase
-  // nunca têm solução (evita travar a tela procurando)
-  static const _hardestTries = 120;
-
   // sorteia um número com solução, da dificuldade escolhida, que o usuário
   // ainda não resolveu
   void nextNumber() {
@@ -210,13 +206,11 @@ class GameNotifier extends Notifier<GameState> {
     final start = _random.nextInt(size);
     // passo primo: percorre todos os índices uma única vez, em ordem espalhada
     final step = size % 7919 == 0 ? 1 : 7919;
-    var tries = 0;
     for (var i = 0; i < size; i++) {
       final index = (start + i * step) % size;
       final candidate =
           pool == null ? index.toString().padLeft(4, '0') : pool[index];
       if (candidate == state.number || solved.contains(candidate)) continue;
-      if (filter == NumberDifficulty.hardest && ++tries > _hardestTries) break;
       if (solver.isSolvable(candidate)) {
         _startRound(candidate);
         return;

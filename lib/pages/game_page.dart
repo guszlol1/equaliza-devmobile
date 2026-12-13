@@ -288,7 +288,10 @@ class _Header extends ConsumerWidget {
               ChoiceChip(
                 label: Text(l10n.difficultyName(d)),
                 selected: filter == d,
-                onSelected: (_) => notifier.setDifficulty(d),
+                // combinação sem números: o chip fica desativado
+                onSelected: comboHasNumbers(level, d)
+                    ? (_) => notifier.setDifficulty(d)
+                    : null,
               ),
           ],
         ),
