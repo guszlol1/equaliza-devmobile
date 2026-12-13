@@ -1,3 +1,4 @@
+import 'package:equaliza/core/emplake_compiler.dart' as emplake;
 import 'package:equaliza/core/expression.dart';
 import 'package:equaliza/core/level.dart';
 import 'package:equaliza/core/solver.dart';
@@ -90,9 +91,17 @@ void main() {
       expect(toLatex(t('r(8+1) = 3^1')), r'\sqrt{8 + 1} = {3}^{1}');
       expect(toLatex(t('(5-2)! = 6*1')),
           r'\left(5 - 2\right)! = 6 \times 1');
-      expect(toLatex(t('c8 = 4/2')), r'\sqrt[3]{8} = \frac{4}{2}');
+      expect(toLatex(t('c8 = 4/2')), r'\sqrt[3]{8} = 4/2');
       expect(toLatex(t('[5/2] = |2|*1')),
-          r'\left\lfloor \frac{5}{2}\right\rfloor = \left|2\right| \times 1');
+          r'\left\lfloor 5/2\right\rfloor = \left|2\right| \times 1');
+    });
+
+    test('divisão aparece como n/m, mantendo os parênteses do jogador', () {
+      expect(toLatex(t('(5-2)/3 = 1*1')),
+          r'\left(5 - 2\right)/3 = 1 \times 1');
+      expect(toLatex(t('8/(4/2) = 2*2')),
+          r'8/\left(4/2\right) = 2 \times 2');
+      expect(toLatex(t('1+6/3 = 3')), r'1 + 6/3 = 3');
     });
 
     test('mostra uma prévia mesmo com a fórmula incompleta', () {
@@ -100,6 +109,59 @@ void main() {
       expect(toLatex(t('12 = 34')), r'1 \; 2 = 3 \; 4');
       expect(toLatex(t('r01 = 75')), r'\sqrt{0} \; 1 = 7 \; 5');
       expect(toLatex(t('2*3 4 =')), r'2 \times 3 \; 4 = \square');
+    });
+  });
+
+  group('verificação cruzada com isExprTrue (emplake-expressions)', () {
+    test('toEmplakeString separa os dígitos e traduz os operadores', () {
+      expect(toEmplakeString(t('r(8+1) = 3^1')), 'sqrt2 ( 8 + 1 ) = 3 ** 1');
+      expect(toEmplakeString(t('c8 = 4/2')), 'sqrt3 8 = 4 / 2');
+      expect(toEmplakeString(t('(5-2)! = 6*1')), '( 5 - 2 ) ! = 6 * 1');
+    });
+
+    test('isExprTrue aceita as mesmas igualdades simples', () {
+      for (final (formula, level) in [
+        ('r(8+1) = 3^1', Level.easy),
+        ('(5-2)! = 6*1', Level.advanced),
+        ('-(2-5) = 3*1', Level.hard),
+        ('c8 = 2*1', Level.intermediate),
+      ]) {
+        final tokens = t(formula);
+        expect(checkEquation(tokens, level).isTrue, isTrue, reason: formula);
+        expect(emplake.isExprTrue(toEmplakeString(tokens)), isTrue,
+            reason: formula);
+      }
+      expect(emplake.isExprTrue(toEmplakeString(t('1+2 = 3+4'))), isFalse);
+    });
+
+    test('no nível difícil as duas verificações concordam nas soluções', () {
+      const unsupported = {
+        TokenType.bar,
+        TokenType.floorL,
+        TokenType.floorR,
+        TokenType.ceilL,
+        TokenType.ceilR,
+      };
+      final solver = Solver(Level.hard);
+      var compared = 0;
+      final differences = <String>[];
+      for (var n = 0; n < 10000; n += 13) {
+        final number = n.toString().padLeft(4, '0');
+        final solution = solver.solve(number);
+        if (solution == null) continue;
+        // o isExprTrue não tem módulo, piso nem teto
+        if (solution.any((tk) => unsupported.contains(tk.type))) continue;
+        compared++;
+        final mine = checkEquation(solution, Level.hard).isTrue;
+        final theirs = emplake.isExprTrue(toEmplakeString(solution));
+        if (mine != theirs) {
+          differences.add('$number: ${solution.join(' ')}');
+        }
+      }
+      // ignore: avoid_print
+      print('comparadas $compared soluções, ${differences.length} diferenças');
+      expect(compared, greaterThan(50));
+      expect(differences, isEmpty, reason: differences.take(5).join('\n'));
     });
   });
 

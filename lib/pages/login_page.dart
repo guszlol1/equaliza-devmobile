@@ -29,7 +29,15 @@ class LoginPage extends ConsumerWidget {
       sideBuilder: (context, constraints) => const _Brand(compact: false),
       subtitleBuilder: (context, action) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(context.l10n.tagline),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.tagline),
+            const SizedBox(height: 12),
+            // o idioma fica no topo, antes do formulário
+            const LanguageButton(),
+          ],
+        ),
       ),
       footerBuilder: (context, action) => const _Footer(),
     );
@@ -101,11 +109,11 @@ class _Brand extends StatelessWidget {
   }
 }
 
-class _Footer extends StatelessWidget {
+class _Footer extends ConsumerWidget {
   const _Footer();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -113,15 +121,24 @@ class _Footer extends StatelessWidget {
         theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.only(top: 20),
       child: Column(
         children: [
-          Text(l10n.language, style: label),
-          const SizedBox(height: 8),
-          const LanguagePicker(),
-          const SizedBox(height: 24),
           const Divider(),
           const SizedBox(height: 12),
+          // entrar sem conta: o progresso fica só neste aparelho
+          OutlinedButton.icon(
+            onPressed: () => ref.read(guestProvider.notifier).set(true),
+            icon: const Icon(Icons.person_outline_rounded),
+            label: Text(l10n.continueAsGuest),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.guestNotice,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 24),
           Text(l10n.groupMembers, style: label),
           const SizedBox(height: 6),
           for (final member in AppConfig.groupMembers)
@@ -158,14 +175,16 @@ class _DemoLogin extends ConsumerWidget {
                       if (auth is DemoAuthService) auth.signIn();
                     },
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(l10n.demoSignIn),
+                    label: Text(l10n.continueAsGuest),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    l10n.demoNotice,
+                    l10n.guestNotice,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  const SizedBox(height: 12),
+                  const LanguageButton(),
                   const _Footer(),
                 ],
               ),

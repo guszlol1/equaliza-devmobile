@@ -3,13 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/palette.dart';
 import '../core/token.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/game_provider.dart';
 import '../theme/rpg_theme.dart';
 import 'common.dart';
+import 'drag_support.dart';
 
-// fórmula em construção: dígitos fixos, operadores removíveis e cursor entre as peças
+// fórmula em construção: dígitos fixos; os operadores são soltos nos espaços
 class FormulaBoard extends ConsumerStatefulWidget {
   const FormulaBoard({super.key});
 
@@ -19,9 +21,9 @@ class FormulaBoard extends ConsumerStatefulWidget {
 
 class _FormulaBoardState extends ConsumerState<FormulaBoard>
     with TickerProviderStateMixin {
-  late final _caret = AnimationController(
+  late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 550),
+    duration: const Duration(milliseconds: 700),
   )..repeat(reverse: true);
 
   late final _shake = AnimationController(
@@ -36,7 +38,7 @@ class _FormulaBoardState extends ConsumerState<FormulaBoard>
 
   @override
   void dispose() {
-    _caret.dispose();
+    _pulse.dispose();
     _shake.dispose();
     _returnOps.dispose();
     super.dispose();
@@ -52,22 +54,27 @@ class _FormulaBoardState extends ConsumerState<FormulaBoard>
       if (previous?.number != next.number) _returnOps.reset();
     });
 
-    // no celular as peças ficam menores para caber em uma linha
+    // no celular as peças ficam menores para caber melhor
     final compact = MediaQuery.sizeOf(context).width < 480;
     final game = ref.watch(gameProvider);
-    final notifier = ref.read(gameProvider.notifier);
+    final dragging = ref.watch(draggingProvider);
     final tokens = game.tokens;
     final editing = game.status != RoundStatus.correct;
+    final pending = game.pendingIndex;
     final operatorCount = tokens.where((t) => t.isOperator).length;
+    // os espaços ficam em destaque quando há algo para colocar
+    final gapsVisible =
+        editing && (dragging || game.armed != null || pending != null);
 
     var operatorIndex = 0;
     final pieces = <Widget>[];
     for (var i = 0; i <= tokens.length; i++) {
       pieces.add(_Gap(
+        index: i,
         compact: compact,
-        active: editing && game.cursor == i,
-        caret: _caret,
-        onTap: () => notifier.setCursor(i),
+        visible: gapsVisible,
+        enabled: editing,
+        pulse: _pulse,
       ));
       if (i == tokens.length) break;
       final token = tokens[i];
@@ -77,95 +84,187 @@ class _FormulaBoardState extends ConsumerState<FormulaBoard>
           order: operatorIndex++,
           total: operatorCount,
           child: _OperatorPiece(
+            index: i,
             token: token,
-            onTap: editing ? () => notifier.removeAt(i) : null,
+            compact: compact,
+            waiting: pending == i,
+            pulse: _pulse,
+            editing: editing,
           ),
         ));
       } else if (token.isEquals) {
-        pieces.add(_EqualsPiece(onTap: () => notifier.setCursor(i + 1)));
+        pieces.add(_EqualsPiece(index: i, compact: compact, editing: editing));
       } else {
         pieces.add(_DigitPiece(
           compact: compact,
           digit: token.digit!,
           solved: !editing,
-          onTap: () => notifier.setCursor(i + 1),
         ));
       }
     }
 
-    return AnimatedBuilder(
-      animation: _shake,
-      builder: (context, child) => Transform.translate(
-        offset: Offset(
-          math.sin(_shake.value * math.pi * 6) * 10 * (1 - _shake.value),
-          0,
-        ),
-        child: child,
-      ),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
-        switchInCurve: Curves.easeOutBack,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween(begin: 0.85, end: 1.0).animate(animation),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnimatedBuilder(
+          animation: _shake,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(
+              math.sin(_shake.value * math.pi * 6) * 10 * (1 - _shake.value),
+              0,
+            ),
             child: child,
           ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            switchInCurve: Curves.easeOutBack,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween(begin: 0.85, end: 1.0).animate(animation),
+                child: child,
+              ),
+            ),
+            // a fórmula é lida da esquerda para a direita, mesmo em árabe e urdu
+            child: Directionality(
+              key: ValueKey(game.number),
+              textDirection: TextDirection.ltr,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 10,
+                children: pieces,
+              ),
+            ),
+          ),
         ),
-        child: Wrap(
-          key: ValueKey(game.number),
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runSpacing: 10,
-          children: pieces,
-        ),
+        if (editing) ...[
+          const SizedBox(height: 8),
+          const _StatusHint(),
+        ],
+      ],
+    );
+  }
+}
+
+// diz o que fazer agora: arrastar, escolher o espaço ou fechar o par
+class _StatusHint extends ConsumerWidget {
+  const _StatusHint();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final rpg = RpgStyle.of(context);
+    final armed = ref.watch(gameProvider.select((s) => s.armed));
+    final pending = ref.watch(gameProvider.select((s) => s.pendingIndex));
+    final tokens = ref.watch(gameProvider.select((s) => s.tokens));
+
+    final String text;
+    var emphasis = true;
+    if (pending != null) {
+      final item = PaletteItem.ofToken(tokens[pending].type);
+      text = l10n.pairPending(l10n.paletteName(item));
+    } else if (armed != null) {
+      text = l10n.armedHint(l10n.paletteName(armed));
+    } else {
+      text = l10n.editHint;
+      emphasis = false;
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: Text(
+        text,
+        key: ValueKey(text),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: emphasis
+                  ? rpg.highlight
+                  : rpg.windowBorder.withValues(alpha: 0.75),
+              fontWeight: emphasis ? FontWeight.w700 : null,
+            ),
       ),
     );
   }
 }
 
-class _Gap extends StatelessWidget {
+// espaço entre duas peças: aceita operadores soltos ou tocados
+class _Gap extends ConsumerWidget {
   const _Gap({
+    required this.index,
     required this.compact,
-    required this.active,
-    required this.caret,
-    required this.onTap,
+    required this.visible,
+    required this.enabled,
+    required this.pulse,
   });
 
+  final int index;
   final bool compact;
-  final bool active;
-  final Animation<double> caret;
-  final VoidCallback onTap;
+  final bool visible;
+  final bool enabled;
+  final Animation<double> pulse;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final rpg = RpgStyle.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.text,
-        child: SizedBox(
-          width: compact ? 10 : 18,
-          height: compact ? 56 : 68,
-          child: Center(
-            child: active
-                ? FadeTransition(
-                    opacity: caret,
-                    child: Container(
-                      width: 4,
-                      height: compact ? 42 : 52,
-                      color: rpg.highlight,
-                    ),
-                  )
-                : Container(
-                    width: 4,
-                    height: 4,
-                    color: rpg.windowBorder.withValues(alpha: 0.35),
-                  ),
+    final notifier = ref.read(gameProvider.notifier);
+    final width = compact ? 22.0 : 30.0;
+    final height = compact ? 56.0 : 68.0;
+
+    return DragTarget<Object>(
+      onWillAcceptWithDetails: (details) =>
+          enabled && (details.data is PaletteItem || details.data is int),
+      onAcceptWithDetails: (details) {
+        final data = details.data;
+        if (data is PaletteItem) {
+          notifier.place(data, index);
+        } else if (data is int) {
+          notifier.moveToken(data, index);
+        }
+      },
+      builder: (context, candidates, rejected) {
+        final hover = candidates.isNotEmpty;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: enabled ? () => notifier.tapGap(index) : null,
+          child: MouseRegion(
+            cursor: visible ? SystemMouseCursors.click : MouseCursor.defer,
+            child: AnimatedBuilder(
+              animation: pulse,
+              builder: (context, _) {
+                final glow = hover ? 1.0 : 0.45 + 0.35 * pulse.value;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: width,
+                  height: height,
+                  alignment: Alignment.center,
+                  decoration: visible
+                      ? BoxDecoration(
+                          color: rpg.highlight
+                              .withValues(alpha: hover ? 0.4 : 0.1),
+                          border: Border.all(
+                            color: rpg.highlight.withValues(alpha: glow),
+                            width: hover ? 3 : 2,
+                          ),
+                          borderRadius: BorderRadius.circular(5),
+                        )
+                      : null,
+                  child: visible
+                      ? Icon(
+                          Icons.add_rounded,
+                          size: 18,
+                          color: rpg.highlight.withValues(alpha: glow),
+                        )
+                      : Container(
+                          width: 4,
+                          height: 4,
+                          color: rpg.windowBorder.withValues(alpha: 0.35),
+                        ),
+                );
+              },
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -175,46 +274,40 @@ class _DigitPiece extends StatelessWidget {
     required this.compact,
     required this.digit,
     required this.solved,
-    required this.onTap,
   });
 
   final bool compact;
   final int digit;
   final bool solved;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final rpg = RpgStyle.of(context);
     final text = Theme.of(context).textTheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        constraints: BoxConstraints(
-          minWidth: compact ? 40 : 52,
-          minHeight: compact ? 56 : 68,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 12,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: solved ? rpg.highlight : rpg.windowBorder,
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: rpg.outline, width: 2),
-        ),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            '$digit',
-            style: (compact ? text.headlineMedium : text.displaySmall)
-                ?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: solved ? rpg.outline : rpg.window,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      constraints: BoxConstraints(
+        minWidth: compact ? 40 : 52,
+        minHeight: compact ? 56 : 68,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 12,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: solved ? rpg.highlight : rpg.windowBorder,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: rpg.outline, width: 2),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          '$digit',
+          style: (compact ? text.headlineMedium : text.displaySmall)?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: solved ? rpg.outline : rpg.window,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),
@@ -222,40 +315,121 @@ class _DigitPiece extends StatelessWidget {
   }
 }
 
-class _EqualsPiece extends StatelessWidget {
-  const _EqualsPiece({required this.onTap});
+// o "=" também pode ser arrastado para outro espaço
+class _EqualsPiece extends ConsumerWidget {
+  const _EqualsPiece({
+    required this.index,
+    required this.compact,
+    required this.editing,
+  });
 
-  final VoidCallback onTap;
+  final int index;
+  final bool compact;
+  final bool editing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final rpg = RpgStyle.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Text(
-          '=',
-          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: rpg.windowBorder,
-              ),
+    final l10n = context.l10n;
+    final symbol = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Text(
+        '=',
+        style: Theme.of(context).textTheme.displaySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: rpg.windowBorder,
+            ),
+      ),
+    );
+    return Tooltip(
+      message: l10n.opEquals,
+      child: DragSource(
+        data: index,
+        enabled: editing,
+        feedback: _Chip(
+          compact: compact,
+          child: OperatorSymbol(TokenType.equals, color: rpg.highlight),
         ),
+        child: symbol,
       ),
     );
   }
 }
 
-class _OperatorPiece extends StatelessWidget {
-  const _OperatorPiece({required this.token, required this.onTap});
+// moldura das peças de operador
+class _Chip extends StatelessWidget {
+  const _Chip({required this.compact, required this.child, this.glow = 1});
 
-  final Token token;
-  final VoidCallback? onTap;
+  final bool compact;
+  final Widget child;
+  final double glow;
 
   @override
   Widget build(BuildContext context) {
     final rpg = RpgStyle.of(context);
+    return Container(
+      constraints: BoxConstraints(
+        minWidth: compact ? 34 : 40,
+        minHeight: compact ? 46 : 52,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: rpg.window,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: rpg.highlight.withValues(alpha: glow),
+          width: 2,
+        ),
+      ),
+      child: Center(widthFactor: 1, heightFactor: 1, child: child),
+    );
+  }
+}
+
+class _OperatorPiece extends ConsumerWidget {
+  const _OperatorPiece({
+    required this.index,
+    required this.token,
+    required this.compact,
+    required this.waiting,
+    required this.pulse,
+    required this.editing,
+  });
+
+  final int index;
+  final Token token;
+  final bool compact;
+
+  // ponta de um par que ainda espera a outra
+  final bool waiting;
+  final Animation<double> pulse;
+  final bool editing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rpg = RpgStyle.of(context);
     final l10n = context.l10n;
+    final notifier = ref.read(gameProvider.notifier);
+    final symbol = OperatorSymbol(token.type, color: rpg.highlight);
+
+    Widget chip = AnimatedBuilder(
+      animation: pulse,
+      builder: (context, _) => _Chip(
+        compact: compact,
+        glow: waiting ? 0.4 + 0.6 * pulse.value : 0.9,
+        child: symbol,
+      ),
+    );
+    // as pontas de um par saem juntas; só as peças soltas podem ser arrastadas
+    if (token.pair == null) {
+      chip = DragSource(
+        data: index,
+        enabled: editing,
+        feedback: _Chip(compact: compact, child: symbol),
+        child: chip,
+      );
+    }
+
     return TweenAnimationBuilder<double>(
       // operador dá um pulo ao entrar
       tween: Tween(begin: 0.4, end: 1),
@@ -264,23 +438,14 @@ class _OperatorPiece extends StatelessWidget {
       builder: (context, scale, child) =>
           Transform.scale(scale: scale, child: child),
       child: Tooltip(
-        message: l10n.removeOperator(l10n.operatorName(token.type)),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(3),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            hoverColor: rpg.highlight.withValues(alpha: 0.18),
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: OperatorSymbol(token.type, color: rpg.highlight),
-              ),
-            ),
+        message: l10n.removeOperator(
+          l10n.paletteName(PaletteItem.ofToken(token.type)),
+        ),
+        child: GestureDetector(
+          onTap: editing ? () => notifier.removeAt(index) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: chip,
           ),
         ),
       ),

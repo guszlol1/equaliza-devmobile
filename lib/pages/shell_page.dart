@@ -38,7 +38,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     final rpg = RpgStyle.of(context);
     final shell = widget.navigationShell;
 
-    final uid = ref.watch(currentUserProvider.select((u) => u?.uid));
+    final uid = ref.watch(sessionProvider);
     if (uid != _uid) {
       _uid = uid;
       _loading = uid == null ? null : ref.read(gameProvider.notifier).load();
@@ -69,7 +69,10 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               children: [
                 ErrorRetry(message: l10n.loadError, onRetry: _load),
                 TextButton.icon(
-                  onPressed: () => ref.read(authServiceProvider).signOut(),
+                  onPressed: () {
+                    ref.read(guestProvider.notifier).set(false);
+                    ref.read(authServiceProvider).signOut();
+                  },
                   icon: const Icon(Icons.logout_rounded),
                   label: Text(l10n.signOut),
                 ),

@@ -36,6 +36,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage> {
     final theme = Theme.of(context);
     final progress = ref.watch(gameProvider.select((s) => s.progress));
     final uid = ref.watch(currentUserProvider.select((u) => u?.uid));
+    final isGuest = ref.watch(currentUserProvider) == null;
 
     final summary = Row(
       children: [
@@ -70,12 +71,28 @@ class _ProgressPageState extends ConsumerState<ProgressPage> {
 
     final ranking = _Section(
       title: l10n.ranking,
-      action: IconButton(
-        tooltip: l10n.refresh,
-        onPressed: _refresh,
-        icon: const Icon(Icons.refresh_rounded),
-      ),
-      child: FutureBuilder<List<RankEntry>>(
+      action: isGuest
+          ? null
+          : IconButton(
+              tooltip: l10n.refresh,
+              onPressed: _refresh,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+      child: isGuest
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.rankingGuest),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () =>
+                      ref.read(guestProvider.notifier).set(false),
+                  icon: const Icon(Icons.login_rounded),
+                  label: Text(l10n.signIn),
+                ),
+              ],
+            )
+          : FutureBuilder<List<RankEntry>>(
         future: _ranking,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {

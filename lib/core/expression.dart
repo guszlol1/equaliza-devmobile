@@ -101,8 +101,8 @@ class Binary extends Node {
         TokenType.plus => '${left.tex()} + ${right.tex()}',
         TokenType.minus => '${left.tex()} - ${right.tex()}',
         TokenType.times => '${left.tex()} \\times ${right.tex()}',
-        TokenType.divide =>
-          '\\frac{${_stripParens(left).tex()}}{${_stripParens(right).tex()}}',
+        // n/m em vez de \frac: fica mais fácil de ligar ao número original
+        TokenType.divide => '${left.tex()}/${right.tex()}',
         TokenType.power => '{${left.tex()}}^{${_stripParens(right).tex()}}',
         _ => '',
       };
@@ -431,3 +431,30 @@ String formatValue(double v) {
       .replaceFirst(RegExp(r'0+$'), '')
       .replaceFirst(RegExp(r'\.$'), '');
 }
+
+// a fórmula como texto para o isExprTrue (emplake_compiler.dart); os dígitos
+// ficam separados por espaço para nunca virarem um número de dois algarismos
+String toEmplakeString(List<Token> tokens) => [
+      for (final t in tokens)
+        switch (t.type) {
+          TokenType.digit => '${t.digit}',
+          TokenType.plus => '+',
+          TokenType.minus => '-',
+          TokenType.times => '*',
+          TokenType.divide => '/',
+          TokenType.lparen => '(',
+          TokenType.rparen => ')',
+          TokenType.sqrt => 'sqrt2',
+          TokenType.cbrt => 'sqrt3',
+          TokenType.factorial => '!',
+          TokenType.power => '**',
+          TokenType.equals => '=',
+          // o isExprTrue não tem módulo, piso nem teto
+          TokenType.bar ||
+          TokenType.floorL ||
+          TokenType.floorR ||
+          TokenType.ceilL ||
+          TokenType.ceilR =>
+            '?',
+        },
+    ].join(' ');

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/expression.dart';
 import '../core/level.dart';
+import '../core/palette.dart';
 import '../core/token.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/game_provider.dart';
@@ -26,25 +27,26 @@ class GamePage extends ConsumerStatefulWidget {
 class _GamePageState extends ConsumerState<GamePage> {
   final _focus = FocusNode(debugLabel: 'game');
 
-  // atalhos do teclado físico para os operadores
-  static const _keyMap = <String, TokenType>{
-    '+': TokenType.plus,
-    '-': TokenType.minus,
-    '*': TokenType.times,
-    'x': TokenType.times,
-    '/': TokenType.divide,
-    '(': TokenType.lparen,
-    ')': TokenType.rparen,
-    '!': TokenType.factorial,
-    '^': TokenType.power,
-    '|': TokenType.bar,
-    '=': TokenType.equals,
-    'r': TokenType.sqrt,
-    'c': TokenType.cbrt,
-    '[': TokenType.floorL,
-    ']': TokenType.floorR,
-    '{': TokenType.ceilL,
-    '}': TokenType.ceilR,
+  // atalhos do teclado físico: a tecla escolhe o operador, e o clique no
+  // espaço da fórmula o coloca
+  static const _keyMap = <String, PaletteItem>{
+    '+': PaletteItem.plus,
+    '-': PaletteItem.minus,
+    '*': PaletteItem.times,
+    'x': PaletteItem.times,
+    '/': PaletteItem.divide,
+    '(': PaletteItem.paren,
+    ')': PaletteItem.paren,
+    '!': PaletteItem.factorial,
+    '^': PaletteItem.power,
+    '|': PaletteItem.bar,
+    '=': PaletteItem.equals,
+    'r': PaletteItem.sqrt,
+    'c': PaletteItem.cbrt,
+    '[': PaletteItem.floor,
+    ']': PaletteItem.floor,
+    '{': PaletteItem.ceil,
+    '}': PaletteItem.ceil,
   };
 
   @override
@@ -94,19 +96,18 @@ class _GamePageState extends ConsumerState<GamePage> {
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowLeft) {
-      _game.moveCursor(-1);
-    } else if (key == LogicalKeyboardKey.arrowRight) {
-      _game.moveCursor(1);
-    } else if (key == LogicalKeyboardKey.backspace) {
-      _game.backspace();
+    if (key == LogicalKeyboardKey.backspace ||
+        key == LogicalKeyboardKey.delete) {
+      _game.undo();
+    } else if (key == LogicalKeyboardKey.escape) {
+      _game.arm(null);
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
       _verify();
     } else {
-      final type = _keyMap[event.character?.toLowerCase()];
-      if (type == null) return KeyEventResult.ignored;
-      _game.insert(type);
+      final item = _keyMap[event.character?.toLowerCase()];
+      if (item == null) return KeyEventResult.ignored;
+      _game.arm(item);
     }
     return KeyEventResult.handled;
   }
@@ -382,16 +383,6 @@ class _FormulaWindow extends ConsumerWidget {
                 ),
               );
             },
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.editHint,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: RpgStyle.of(context)
-                      .windowBorder
-                      .withValues(alpha: 0.7),
-                ),
           ),
         ],
       ),

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'settings_provider.dart';
+
 class AppUser {
   const AppUser({required this.uid, required this.name, this.email});
 
@@ -87,3 +89,26 @@ class CurrentUserNotifier extends Notifier<AppUser?> {
 
 final currentUserProvider =
     NotifierProvider<CurrentUserNotifier, AppUser?>(CurrentUserNotifier.new);
+
+// modo visitante: entra sem login e o progresso fica só neste aparelho
+class GuestNotifier extends Notifier<bool> {
+  static const _key = 'auth.guest';
+
+  @override
+  bool build() => ref.read(sharedPreferencesProvider).getBool(_key) ?? false;
+
+  void set(bool value) {
+    state = value;
+    ref.read(sharedPreferencesProvider).setBool(_key, value);
+  }
+}
+
+final guestProvider =
+    NotifierProvider<GuestNotifier, bool>(GuestNotifier.new);
+
+// identifica quem está jogando: o uid, "guest" ou null (precisa da tela de login)
+final sessionProvider = Provider<String?>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u?.uid));
+  if (uid != null) return uid;
+  return ref.watch(guestProvider) ? 'guest' : null;
+});

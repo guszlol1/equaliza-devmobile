@@ -31,14 +31,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   // refaz o redirecionamento quando o login muda
   final authChanges = ValueNotifier<int>(0);
-  ref.listen(currentUserProvider, (_, _) => authChanges.value++);
+  ref.listen(sessionProvider, (_, _) => authChanges.value++);
   ref.onDispose(authChanges.dispose);
 
   final router = GoRouter(
     initialLocation: lastLocation(),
     refreshListenable: authChanges,
     redirect: (context, state) {
-      final loggedIn = ref.read(currentUserProvider) != null;
+      final loggedIn = ref.read(sessionProvider) != null;
       final atLogin = state.matchedLocation == loginPath;
       if (!loggedIn) return atLogin ? null : loginPath;
       if (atLogin) return lastLocation();

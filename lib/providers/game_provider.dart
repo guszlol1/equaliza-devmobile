@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/expression.dart';
 import '../core/level.dart';
+import '../core/palette.dart';
 import '../core/solver.dart';
 import '../core/token.dart';
 import 'auth_provider.dart';
@@ -17,7 +18,8 @@ class GameState {
     required this.level,
     this.number,
     this.tokens = const [],
-    this.cursor = 0,
+    this.armed,
+    this.undoDepth = 0,
     this.progress = const UserProgress(),
     this.status = RoundStatus.editing,
     this.lastCheck,
@@ -32,8 +34,11 @@ class GameState {
 
   final List<Token> tokens;
 
-  // os operadores entram antes de tokens[cursor]
-  final int cursor;
+  // operador escolhido com um toque, esperando o toque no espaço
+  final PaletteItem? armed;
+
+  // quantos passos o desfazer ainda consegue voltar
+  final int undoDepth;
 
   final UserProgress progress;
   final RoundStatus status;
@@ -50,7 +55,9 @@ class GameState {
     Level? level,
     String? number,
     List<Token>? tokens,
-    int? cursor,
+    PaletteItem? armed,
+    bool clearArmed = false,
+    int? undoDepth,
     UserProgress? progress,
     RoundStatus? status,
     CheckResult? lastCheck,
@@ -63,7 +70,8 @@ class GameState {
         level: level ?? this.level,
         number: number ?? this.number,
         tokens: tokens ?? this.tokens,
-        cursor: cursor ?? this.cursor,
+        armed: clearArmed ? null : (armed ?? this.armed),
+        undoDepth: undoDepth ?? this.undoDepth,
         progress: progress ?? this.progress,
         status: status ?? this.status,
         lastCheck: clearCheck ? null : (lastCheck ?? this.lastCheck),
@@ -71,6 +79,22 @@ class GameState {
         exhausted: exhausted ?? this.exhausted,
         saveFailed: saveFailed ?? this.saveFailed,
       );
+
+  // posição da ponta de um par que ainda espera a outra ponta
+  int? get pendingIndex => pendingPairIndex(tokens);
+}
+
+int? pendingPairIndex(List<Token> tokens) {
+  final count = <int, int>{};
+  for (final t in tokens) {
+    final p = t.pair;
+    if (p != null) count[p] = (count[p] ?? 0) + 1;
+  }
+  for (var i = 0; i < tokens.length; i++) {
+    final p = tokens[i].pair;
+    if (p != null && count[p] == 1) return i;
+  }
+  return null;
 }
 
 // peças iniciais: os 4 dígitos com o "=" no meio
@@ -92,7 +116,7 @@ class GameNotifier extends Notifier<GameState> {
   @override
   GameState build() {
     // recomeça quando troca o usuário
-    ref.watch(currentUserProvider.select((u) => u?.uid));
+    ref.watch(sessionProvider);
     final saved = ref.read(sharedPreferencesProvider).getString(_kLevel);
     return GameState(
       level: Level.values.firstWhere(
@@ -143,10 +167,12 @@ class GameNotifier extends Notifier<GameState> {
 
   void _startRound(String number) {
     ref.read(sharedPreferencesProvider).setString(_kNumber, number);
+    _history.clear();
     state = state.copyWith(
       number: number,
       tokens: initialTokens(number),
-      cursor: 0,
+      clearArmed: true,
+      undoDepth: 0,
       status: RoundStatus.editing,
       clearCheck: true,
       exhausted: false,
@@ -155,62 +181,137 @@ class GameNotifier extends Notifier<GameState> {
 
   bool get _locked => state.status == RoundStatus.correct;
 
-  void _edit(List<Token> tokens, int cursor) {
+  // passos anteriores, para o desfazer
+  final List<List<Token>> _history = [];
+  int _nextPair = 1;
+
+  void _commit(List<Token> tokens) {
+    _history.add(state.tokens);
+    if (_history.length > 50) _history.removeAt(0);
     state = state.copyWith(
       tokens: tokens,
-      cursor: cursor.clamp(0, tokens.length),
+      clearArmed: true,
+      undoDepth: _history.length,
       status: RoundStatus.editing,
       clearCheck: true,
     );
   }
 
-  // o "=" é único: inserir de novo só muda ele de lugar
-  void insert(TokenType type) {
-    if (_locked || type == TokenType.digit || !state.level.allows(type)) {
-      return;
+  // escolhe (ou desescolhe) um operador para colocar com o próximo toque
+  void arm(PaletteItem? item) {
+    if (_locked) return;
+    if (item == null || item == state.armed) {
+      state = state.copyWith(clearArmed: true);
+    } else if (state.level.allows(item.type) || item == PaletteItem.equals) {
+      state = state.copyWith(armed: item);
     }
+  }
+
+  // coloca o operador no espaço `gap` (0 = antes do primeiro dígito)
+  void place(PaletteItem item, int gap) {
+    if (_locked) return;
+    if (item != PaletteItem.equals && !state.level.allows(item.type)) return;
     final tokens = [...state.tokens];
-    var cursor = state.cursor;
-    if (type == TokenType.equals) {
+    var at = gap.clamp(0, tokens.length);
+
+    if (item == PaletteItem.equals) {
+      // o "=" é único: colocar de novo só muda ele de lugar
       final old = tokens.indexWhere((t) => t.isEquals);
       if (old >= 0) {
         tokens.removeAt(old);
-        if (old < cursor) cursor--;
+        if (old < at) at--;
       }
+      tokens.insert(at, const Token(TokenType.equals));
+    } else if (!item.isPair) {
+      tokens.insert(at, Token(item.type));
+    } else {
+      _placePair(tokens, item, at);
     }
-    tokens.insert(cursor, Token(type));
-    _edit(tokens, cursor + 1);
+    _commit(tokens);
   }
 
+  // um par entra em duas jogadas: a primeira ponta, depois a outra
+  void _placePair(List<Token> tokens, PaletteItem item, int at) {
+    final open = item.type;
+    final close = item.closeType!;
+    final pending = pendingPairIndex(tokens);
+    final sameKind = pending != null &&
+        (tokens[pending].type == open || tokens[pending].type == close);
+    if (pending != null && sameKind) {
+      final id = tokens[pending].pair!;
+      if (at > pending) {
+        tokens.insert(at, Token.paired(close, id));
+      } else {
+        // fechou antes da ponta que já estava: a nova passa a ser a que abre
+        tokens[pending] = Token.paired(close, id);
+        tokens.insert(at, Token.paired(open, id));
+      }
+      return;
+    }
+    // outro par esquecido pela metade é descartado
+    if (pending != null) {
+      tokens.removeAt(pending);
+      if (pending < at) at--;
+    }
+    tokens.insert(at, Token.paired(open, _nextPair++));
+  }
+
+  // toque num espaço: coloca o operador escolhido ou fecha o par pendente
+  void tapGap(int gap) {
+    if (_locked) return;
+    final armed = state.armed;
+    if (armed != null) {
+      place(armed, gap);
+      return;
+    }
+    final pending = state.pendingIndex;
+    if (pending != null) {
+      place(PaletteItem.ofToken(state.tokens[pending].type), gap);
+    }
+  }
+
+  // arrasta um operador que já está na fórmula para outro espaço
+  void moveToken(int from, int gap) {
+    if (_locked || from < 0 || from >= state.tokens.length) return;
+    final token = state.tokens[from];
+    if (token.isDigit || token.pair != null) return;
+    var at = gap.clamp(0, state.tokens.length);
+    if (at == from || at == from + 1) return;
+    final tokens = [...state.tokens]..removeAt(from);
+    if (from < at) at--;
+    tokens.insert(at, token);
+    _commit(tokens);
+  }
+
+  // tira o operador; num par, tira as duas pontas
   void removeAt(int index) {
     if (_locked || index < 0 || index >= state.tokens.length) return;
-    if (!state.tokens[index].isOperator) return;
-    final tokens = [...state.tokens]..removeAt(index);
-    _edit(tokens, index < state.cursor ? state.cursor - 1 : state.cursor);
-  }
-
-  // apaga o operador antes do cursor; dígitos só são pulados
-  void backspace() {
-    if (_locked || state.cursor == 0) return;
-    final before = state.cursor - 1;
-    if (state.tokens[before].isOperator) {
-      removeAt(before);
+    final token = state.tokens[index];
+    if (!token.isOperator) return;
+    final tokens = [...state.tokens];
+    if (token.pair != null) {
+      tokens.removeWhere((t) => t.pair == token.pair);
     } else {
-      setCursor(before);
+      tokens.removeAt(index);
     }
+    _commit(tokens);
   }
 
-  void setCursor(int cursor) {
-    if (_locked) return;
-    state = state.copyWith(cursor: cursor.clamp(0, state.tokens.length));
+  void undo() {
+    if (_locked || _history.isEmpty) return;
+    state = state.copyWith(
+      tokens: _history.removeLast(),
+      clearArmed: true,
+      undoDepth: _history.length,
+      status: RoundStatus.editing,
+      clearCheck: true,
+    );
   }
-
-  void moveCursor(int delta) => setCursor(state.cursor + delta);
 
   void clear() {
     final number = state.number;
     if (_locked || number == null) return;
-    _edit(initialTokens(number), 0);
+    _commit(initialTokens(number));
   }
 
   Future<CheckResult?> verify() async {

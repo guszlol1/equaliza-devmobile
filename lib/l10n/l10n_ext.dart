@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/expression.dart';
 import '../core/level.dart';
+import '../core/palette.dart';
 import '../core/token.dart';
 import 'app_localizations.dart';
 
@@ -41,24 +42,23 @@ extension L10nDomain on AppLocalizations {
         ExprError.operatorNotAllowed => errOperatorNotAllowed,
       };
 
-  String operatorName(TokenType type) => switch (type) {
-        TokenType.plus => opPlus,
-        TokenType.minus => opMinus,
-        TokenType.times => opTimes,
-        TokenType.divide => opDivide,
-        TokenType.lparen => opLparen,
-        TokenType.rparen => opRparen,
-        TokenType.sqrt => opSqrt,
-        TokenType.cbrt => opCbrt,
-        TokenType.factorial => opFactorial,
-        TokenType.power => opPower,
-        TokenType.bar => opBar,
-        TokenType.floorL => opFloorL,
-        TokenType.floorR => opFloorR,
-        TokenType.ceilL => opCeilL,
-        TokenType.ceilR => opCeilR,
-        TokenType.equals => moveEquals,
-        TokenType.digit => '',
+  // nome de uma peça da fórmula; as duas pontas de um par têm o mesmo nome
+  String operatorName(TokenType type) => paletteName(PaletteItem.ofToken(type));
+
+  String paletteName(PaletteItem item) => switch (item) {
+        PaletteItem.plus => opPlus,
+        PaletteItem.minus => opMinus,
+        PaletteItem.times => opTimes,
+        PaletteItem.divide => opDivide,
+        PaletteItem.paren => opParen,
+        PaletteItem.sqrt => opSqrt,
+        PaletteItem.cbrt => opCbrt,
+        PaletteItem.factorial => opFactorial,
+        PaletteItem.power => opPower,
+        PaletteItem.bar => opBar,
+        PaletteItem.floor => opFloor,
+        PaletteItem.ceil => opCeil,
+        PaletteItem.equals => opEquals,
       };
 
   String presetName(String id) => switch (id) {

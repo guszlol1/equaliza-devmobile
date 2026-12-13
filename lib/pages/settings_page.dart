@@ -153,23 +153,38 @@ class SettingsPage extends ConsumerWidget {
           leading: CircleAvatar(
             backgroundColor: scheme.primaryContainer,
             foregroundColor: scheme.onPrimaryContainer,
-            child: Text(
-              (user?.name.isNotEmpty ?? false)
-                  ? user!.name.characters.first.toUpperCase()
-                  : '?',
-            ),
+            child: user == null
+                ? const Icon(Icons.person_outline_rounded)
+                : Text(
+                    user.name.isNotEmpty
+                        ? user.name.characters.first.toUpperCase()
+                        : '?',
+                  ),
           ),
-          title: Text(user?.name ?? ''),
-          subtitle: user?.email == null ? null : Text(user!.email!),
+          title: Text(user == null ? l10n.guestName : user.name),
+          // o e-mail com que o usuário entrou
+          subtitle: Text(user == null ? l10n.guestNotice : (user.email ?? '')),
+          isThreeLine: user == null,
         ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: () => ref.read(authServiceProvider).signOut(),
-            icon: const Icon(Icons.logout_rounded),
-            label: Text(l10n.signOut),
-          ),
+          child: user == null
+              ? FilledButton.icon(
+                  // sair do modo visitante leva de volta à tela de login
+                  onPressed: () =>
+                      ref.read(guestProvider.notifier).set(false),
+                  icon: const Icon(Icons.login_rounded),
+                  label: Text(l10n.signIn),
+                )
+              : OutlinedButton.icon(
+                  onPressed: () {
+                    ref.read(guestProvider.notifier).set(false);
+                    ref.read(authServiceProvider).signOut();
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(l10n.signOut),
+                ),
         ),
       ],
     );

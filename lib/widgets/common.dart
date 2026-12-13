@@ -4,6 +4,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
+import '../config/languages.dart';
+import '../core/palette.dart';
 import '../core/token.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
@@ -130,38 +132,121 @@ class OperatorSymbol extends StatelessWidget {
   }
 }
 
+// símbolo de uma peça da bandeja; os pares aparecem com as duas pontas
+class PaletteSymbol extends StatelessWidget {
+  const PaletteSymbol(this.item, {super.key, required this.color});
+
+  final PaletteItem item;
+  final Color color;
+
+  static String _tex(PaletteItem item) => switch (item) {
+        PaletteItem.paren => r'(\ \ )',
+        PaletteItem.bar => r'\vert\ \ \vert',
+        PaletteItem.floor => r'\lfloor\ \ \rfloor',
+        PaletteItem.ceil => r'\lceil\ \ \rceil',
+        _ => '',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    if (!item.isPair) return OperatorSymbol(item.type, color: color);
+    final base = Theme.of(context).textTheme.headlineSmall?.fontSize ?? 24;
+    return Math.tex(
+      _tex(item),
+      textStyle: TextStyle(
+        fontSize: MediaQuery.textScalerOf(context).scale(base),
+        color: color,
+      ),
+      onErrorFallback: (error) => Text(
+        '${Token(item.type).symbol} ${Token(item.closeType!).symbol}',
+        style: TextStyle(color: color),
+      ),
+    );
+  }
+}
+
+// escolha do idioma com as bandeiras
 class LanguagePicker extends ConsumerWidget {
-  const LanguagePicker({super.key});
+  const LanguagePicker({super.key, this.onSelected});
+
+  final VoidCallback? onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
     final current = Localizations.localeOf(context).languageCode;
-    final options = [
-      ('pt', 'BR', l10n.languagePortuguese),
-      ('en', 'US', l10n.languageEnglish),
-    ];
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 6,
+      runSpacing: 6,
       alignment: WrapAlignment.center,
       children: [
-        for (final (code, country, name) in options)
-          ChoiceChip(
-            selected: current == code,
-            showCheckmark: false,
-            avatar: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: CountryFlag.fromCountryCode(
-                country,
-                theme: const ImageTheme(width: 24, height: 16),
+        for (final language in appLanguages)
+          Semantics(
+            label: language.name,
+            child: ChoiceChip(
+              selected: current == language.code,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              avatar: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: CountryFlag.fromCountryCode(
+                  language.country,
+                  theme: const ImageTheme(width: 24, height: 16),
+                ),
               ),
+              label: Text(language.name),
+              onSelected: (_) {
+                ref
+                    .read(settingsProvider.notifier)
+                    .setLocale(Locale(language.code));
+                onSelected?.call();
+              },
             ),
-            label: Text(name),
-            onSelected: (_) =>
-                ref.read(settingsProvider.notifier).setLocale(Locale(code)),
           ),
       ],
+    );
+  }
+}
+
+// botão com a bandeira do idioma atual; abre a lista completa
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final code = Localizations.localeOf(context).languageCode;
+    final current = appLanguages.firstWhere(
+      (l) => l.code == code,
+      orElse: () => appLanguages.firstWhere((l) => l.code == 'en'),
+    );
+    return ActionChip(
+      avatar: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: CountryFlag.fromCountryCode(
+          current.country,
+          theme: const ImageTheme(width: 24, height: 16),
+        ),
+      ),
+      label: Text(current.name),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(dialogContext.l10n.language),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: LanguagePicker(
+                onSelected: () => Navigator.of(dialogContext).pop(),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(dialogContext.l10n.close),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

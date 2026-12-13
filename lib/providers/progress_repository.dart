@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/level.dart';
 import 'auth_provider.dart';
+import 'settings_provider.dart';
 
 class UserProgress {
   const UserProgress({this.score = 0, this.solved = const {}});
@@ -122,8 +126,63 @@ class MemoryProgressRepository implements ProgressRepository {
   }
 }
 
+// progresso do visitante: fica só neste aparelho (SharedPreferences)
+class LocalProgressRepository implements ProgressRepository {
+  LocalProgressRepository(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const _key = 'guest.progress';
+
+  @override
+  Future<UserProgress> load() async {
+    final raw = _prefs.getString(_key);
+    if (raw == null) return const UserProgress();
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final solved = data['solved'] as Map<String, dynamic>? ?? const {};
+      return UserProgress(
+        score: (data['score'] as num?)?.toInt() ?? 0,
+        solved: {
+          for (final level in Level.values)
+            level: {
+              for (final n in solved[level.name] as List? ?? const [])
+                n.toString(),
+            },
+        },
+      );
+    } catch (_) {
+      return const UserProgress();
+    }
+  }
+
+  @override
+  Future<void> markSolved(Level level, String number) async {
+    final next = (await load()).withSolved(level, number);
+    await _prefs.setString(
+      _key,
+      jsonEncode({
+        'score': next.score,
+        'solved': {
+          for (final entry in next.solved.entries)
+            entry.key.name: entry.value.toList(),
+        },
+      }),
+    );
+  }
+
+  // o ranking é da nuvem; visitante não aparece nele
+  @override
+  Future<List<RankEntry>> topPlayers({int limit = 10}) async => const [];
+}
+
 final progressRepositoryProvider = Provider<ProgressRepository?>((ref) {
   final user = ref.watch(currentUserProvider);
-  if (user == null) return null;
-  return FirestoreProgressRepository(FirebaseFirestore.instance, user);
+  if (user != null) {
+    return FirestoreProgressRepository(FirebaseFirestore.instance, user);
+  }
+  if (ref.watch(guestProvider)) {
+    return LocalProgressRepository(ref.read(sharedPreferencesProvider));
+  }
+  return null;
 });

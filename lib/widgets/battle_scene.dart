@@ -66,7 +66,11 @@ class _BattleSceneState extends ConsumerState<BattleScene>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = constraints.maxWidth >= 600 ? 200.0 : 160.0;
+        // em celulares baixos a cena diminui para sobrar espaço para a fórmula
+        final shortScreen = MediaQuery.sizeOf(context).height < 700;
+        final height = constraints.maxWidth >= 600
+            ? 200.0
+            : (shortScreen ? 120.0 : 160.0);
         return ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: SizedBox(
