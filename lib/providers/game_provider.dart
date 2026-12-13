@@ -1,7 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/difficulty.dart';
 import '../core/expression.dart';
 import '../core/level.dart';
 import '../core/palette.dart';
@@ -16,6 +18,8 @@ enum RoundStatus { editing, correct, wrong }
 class GameState {
   const GameState({
     required this.level,
+    this.filter,
+    this.numberDifficulty,
     this.number,
     this.tokens = const [],
     this.armed,
@@ -29,6 +33,12 @@ class GameState {
   });
 
   final Level level;
+
+  // dificuldade escolhida para o sorteio (null = qualquer)
+  final NumberDifficulty? filter;
+
+  // dificuldade do número que está em jogo
+  final NumberDifficulty? numberDifficulty;
 
   final String? number;
 
@@ -53,6 +63,9 @@ class GameState {
 
   GameState copyWith({
     Level? level,
+    NumberDifficulty? filter,
+    bool clearFilter = false,
+    NumberDifficulty? numberDifficulty,
     String? number,
     List<Token>? tokens,
     PaletteItem? armed,
@@ -68,6 +81,8 @@ class GameState {
   }) =>
       GameState(
         level: level ?? this.level,
+        filter: clearFilter ? null : (filter ?? this.filter),
+        numberDifficulty: numberDifficulty ?? this.numberDifficulty,
         number: number ?? this.number,
         tokens: tokens ?? this.tokens,
         armed: clearArmed ? null : (armed ?? this.armed),
@@ -109,24 +124,39 @@ List<Token> initialTokens(String number) {
 
 class GameNotifier extends Notifier<GameState> {
   static const _kLevel = 'game.level';
+  static const _kDifficulty = 'game.difficulty';
+  static const _asset = 'assets/data/complexity.txt';
   static const _kNumber = 'game.number';
 
   final _random = Random();
+
+  // sem a tabela, todo número conta como "dificílimo"; ela é carregada em load()
+  NumberComplexity _table = const NumberComplexity({});
 
   @override
   GameState build() {
     // recomeça quando troca o usuário
     ref.watch(sessionProvider);
     final saved = ref.read(sharedPreferencesProvider).getString(_kLevel);
+    final savedDiff =
+        ref.read(sharedPreferencesProvider).getString(_kDifficulty);
     return GameState(
       level: Level.values.firstWhere(
         (l) => l.name == saved,
         orElse: () => Level.easy,
       ),
+      filter: NumberDifficulty.values
+          .where((d) => d.name == savedDiff)
+          .firstOrNull,
     );
   }
 
   Future<void> load() async {
+    try {
+      _table = NumberComplexity.parse(await rootBundle.loadString(_asset));
+    } catch (_) {
+      // sem a tabela o jogo continua, só que sem filtrar por dificuldade
+    }
     final repo = ref.read(progressRepositoryProvider);
     final progress = await repo?.load() ?? const UserProgress();
     state = state.copyWith(progress: progress);
@@ -134,7 +164,8 @@ class GameNotifier extends Notifier<GameState> {
     final saved = ref.read(sharedPreferencesProvider).getString(_kNumber);
     final canResume = saved != null &&
         RegExp(r'^\d{4}$').hasMatch(saved) &&
-        !progress.solvedIn(state.level).contains(saved);
+        !progress.solvedIn(state.level).contains(saved) &&
+        (state.filter == null || _table.difficultyOf(saved) == state.filter);
     if (canResume) {
       _startRound(saved);
     } else {
@@ -149,14 +180,43 @@ class GameNotifier extends Notifier<GameState> {
     nextNumber();
   }
 
-  // sorteia um número com solução que o usuário ainda não resolveu
+  // escolhe a dificuldade do número (null = qualquer) e sorteia outro
+  void setDifficulty(NumberDifficulty? difficulty) {
+    if (difficulty == state.filter) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (difficulty == null) {
+      prefs.remove(_kDifficulty);
+    } else {
+      prefs.setString(_kDifficulty, difficulty.name);
+    }
+    state = difficulty == null
+        ? state.copyWith(clearFilter: true)
+        : state.copyWith(filter: difficulty);
+    nextNumber();
+  }
+
+  // quantas tentativas de solução valem a pena nos "dificílimos", que quase
+  // nunca têm solução (evita travar a tela procurando)
+  static const _hardestTries = 120;
+
+  // sorteia um número com solução, da dificuldade escolhida, que o usuário
+  // ainda não resolveu
   void nextNumber() {
     final solved = state.progress.solvedIn(state.level);
     final solver = Solver(state.level);
-    final start = _random.nextInt(10000);
-    for (var i = 0; i < 10000; i++) {
-      final candidate = ((start + i * 7919) % 10000).toString().padLeft(4, '0');
+    final filter = state.filter;
+    final pool = filter == null ? null : _table.numbersOf(filter);
+    final size = pool?.length ?? 10000;
+    final start = _random.nextInt(size);
+    // passo primo: percorre todos os índices uma única vez, em ordem espalhada
+    final step = size % 7919 == 0 ? 1 : 7919;
+    var tries = 0;
+    for (var i = 0; i < size; i++) {
+      final index = (start + i * step) % size;
+      final candidate =
+          pool == null ? index.toString().padLeft(4, '0') : pool[index];
       if (candidate == state.number || solved.contains(candidate)) continue;
+      if (filter == NumberDifficulty.hardest && ++tries > _hardestTries) break;
       if (solver.isSolvable(candidate)) {
         _startRound(candidate);
         return;
@@ -170,6 +230,7 @@ class GameNotifier extends Notifier<GameState> {
     _history.clear();
     state = state.copyWith(
       number: number,
+      numberDifficulty: _table.difficultyOf(number),
       tokens: initialTokens(number),
       clearArmed: true,
       undoDepth: 0,

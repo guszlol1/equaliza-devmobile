@@ -121,5 +121,13 @@
   "close": "닫기",
   "battleIntro": "숫자 {number}이(가) 길을 막고 있어요! 참인 등식을 만들어 물리치세요.",
   "victory": "승리! 숫자 {number}을(를) 물리쳤어요. +{points}점",
-  "monsterBlocks": "몬스터가 버텼어요! {message}"
+  "monsterBlocks": "몬스터가 버텼어요! {message}",
+  "toolLevel": "도구 수준",
+  "numberDifficulty": "숫자 난이도",
+  "difficultyAny": "아무거나(무작위)",
+  "difficultyVeryHard": "매우 어려움",
+  "difficultyHardest": "최고 난도",
+  "difficultyBadge": "숫자 난이도: {name}",
+  "noNumbersHere": "이 조합에는 풀지 않은 숫자가 남아 있지 않습니다. 다른 도구 수준이나 난이도를 선택해 보세요.",
+  "helpNote5": "도전 과제는 두 가지 설정으로 정해집니다. 도구 수준(사용할 수 있는 연산자)과 숫자 난이도(그 숫자가 얼마나 어려운지)입니다. 최고 난도 숫자는 원래 Emplake 탐색이 풀지 못한 숫자이며, 선택한 도구 수준에서 해가 있을 때만 나옵니다."
 }

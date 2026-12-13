@@ -121,5 +121,13 @@
   "close": "Tutup",
   "battleIntro": "Angka {number} ngalangi dalan! Susunen persamaan sing bener kanggo ngalahake.",
   "victory": "Menang! Angka {number} kalah. +{points} poin",
-  "monsterBlocks": "Monster tahan! {message}"
+  "monsterBlocks": "Monster tahan! {message}",
+  "toolLevel": "Tingkat piranti",
+  "numberDifficulty": "Kangelan angka",
+  "difficultyAny": "Sembarang (acak)",
+  "difficultyVeryHard": "Angel banget",
+  "difficultyHardest": "Paling angel",
+  "difficultyBadge": "Kangelan angka: {name}",
+  "noNumbersHere": "Ora ana angka sing durung kepecahake kanggo kombinasi iki. Cobanen tingkat piranti utawa kangelan liyane.",
+  "helpNote5": "Rong setelan nemtokake tantangane: tingkat piranti (operator apa sing oleh dipakai) lan kangelan angka (sepira angele angka kuwi). Angka paling angel yaiku sing ora bisa dipecahake panelusuran Emplake asli; mung metu yen ana solusi ing tingkat piranti sing dipilih."
 }

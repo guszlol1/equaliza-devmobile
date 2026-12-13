@@ -121,5 +121,13 @@
   "close": "Schließen",
   "battleIntro": "Die Zahl {number} versperrt den Weg! Bilde eine wahre Gleichung, um sie zu besiegen.",
   "victory": "Sieg! Die Zahl {number} ist besiegt. +{points} Pkt.",
-  "monsterBlocks": "Das Monster hat widerstanden! {message}"
+  "monsterBlocks": "Das Monster hat widerstanden! {message}",
+  "toolLevel": "Werkzeugstufe",
+  "numberDifficulty": "Schwierigkeit der Zahl",
+  "difficultyAny": "Beliebig (Zufall)",
+  "difficultyVeryHard": "Sehr schwer",
+  "difficultyHardest": "Am schwersten",
+  "difficultyBadge": "Schwierigkeit der Zahl: {name}",
+  "noNumbersHere": "Für diese Kombination sind keine ungelösten Zahlen mehr übrig. Probiere eine andere Werkzeugstufe oder Schwierigkeit.",
+  "helpNote5": "Zwei Einstellungen bestimmen die Aufgabe: die Werkzeugstufe (welche Operatoren erlaubt sind) und die Schwierigkeit der Zahl (wie schwer diese Zahl ist). Die schwersten Zahlen konnte die ursprüngliche Emplake-Suche nicht lösen; sie erscheinen nur, wenn es auf der gewählten Werkzeugstufe eine Lösung gibt."
 }

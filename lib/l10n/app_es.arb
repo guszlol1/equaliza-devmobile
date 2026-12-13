@@ -121,5 +121,13 @@
   "close": "Cerrar",
   "battleIntro": "¡El número {number} bloquea el camino! Forma una igualdad verdadera para derrotarlo.",
   "victory": "¡Victoria! El número {number} fue derrotado. +{points} pts",
-  "monsterBlocks": "¡El monstruo resistió! {message}"
+  "monsterBlocks": "¡El monstruo resistió! {message}",
+  "toolLevel": "Nivel de herramientas",
+  "numberDifficulty": "Dificultad del número",
+  "difficultyAny": "Cualquiera (al azar)",
+  "difficultyVeryHard": "Muy difícil",
+  "difficultyHardest": "Dificilísimo",
+  "difficultyBadge": "Dificultad del número: {name}",
+  "noNumbersHere": "No quedan números sin resolver en esta combinación. Prueba otro nivel de herramientas u otra dificultad.",
+  "helpNote5": "Dos ajustes definen el desafío: el nivel de herramientas (qué operadores puedes usar) y la dificultad del número (lo difícil que es ese número). Los dificilísimos son los que la búsqueda original de Emplake no pudo resolver; solo aparecen si existe una solución en el nivel de herramientas elegido."
 }

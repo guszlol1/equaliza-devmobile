@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/expression.dart';
+import '../core/difficulty.dart';
 import '../core/level.dart';
 import '../core/palette.dart';
 import '../core/token.dart';
@@ -141,7 +142,9 @@ class _GamePageState extends ConsumerState<GamePage> {
                   const SizedBox(height: 10),
                   const _DialogueWindow(),
                   if (!exhausted) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
+                    const _DifficultyBadge(),
+                    const SizedBox(height: 4),
                     const _FormulaWindow(),
                   ],
                 ],
@@ -207,15 +210,20 @@ class _Header extends ConsumerWidget {
     final score = ref.watch(gameProvider.select((s) => s.progress.score));
     final soundOn = ref.watch(settingsProvider.select((s) => s.soundOn));
 
-    return Wrap(
+    final filter = ref.watch(gameProvider.select((s) => s.filter));
+    final notifier = ref.read(gameProvider.notifier);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 12,
       runSpacing: 10,
       children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        _ChipGroup(
+          label: l10n.toolLevel,
           children: [
             for (final l in Level.values)
               Tooltip(
@@ -224,8 +232,7 @@ class _Header extends ConsumerWidget {
                 child: ChoiceChip(
                   label: Text(l10n.levelName(l)),
                   selected: l == level,
-                  onSelected: (_) =>
-                      ref.read(gameProvider.notifier).setLevel(l),
+                  onSelected: (_) => notifier.setLevel(l),
                 ),
               ),
           ],
@@ -267,6 +274,67 @@ class _Header extends ConsumerWidget {
           ],
         ),
       ],
+        ),
+        const SizedBox(height: 8),
+        _ChipGroup(
+          label: l10n.numberDifficulty,
+          children: [
+            ChoiceChip(
+              label: Text(l10n.difficultyAny),
+              selected: filter == null,
+              onSelected: (_) => notifier.setDifficulty(null),
+            ),
+            for (final d in NumberDifficulty.values)
+              ChoiceChip(
+                label: Text(l10n.difficultyName(d)),
+                selected: filter == d,
+                onSelected: (_) => notifier.setDifficulty(d),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// rótulo seguido de um grupo de chips
+class _ChipGroup extends StatelessWidget {
+  const _ChipGroup({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        ...children,
+      ],
+    );
+  }
+}
+
+// avisa a dificuldade do número que está em jogo
+class _DifficultyBadge extends ConsumerWidget {
+  const _DifficultyBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final difficulty =
+        ref.watch(gameProvider.select((s) => s.numberDifficulty));
+    if (difficulty == null) return const SizedBox.shrink();
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Chip(
+        avatar: const Icon(Icons.speed_rounded, size: 18),
+        label: Text(l10n.difficultyBadge(l10n.difficultyName(difficulty))),
+        visualDensity: VisualDensity.compact,
+      ),
     );
   }
 }
@@ -283,7 +351,7 @@ class _DialogueWindow extends ConsumerWidget {
 
     final String text;
     if (game.exhausted) {
-      text = l10n.allSolved;
+      text = game.filter == null ? l10n.allSolved : l10n.noNumbersHere;
     } else {
       text = switch (game.status) {
         RoundStatus.correct => l10n.victory(game.number ?? '', game.level.points),

@@ -121,5 +121,13 @@
   "close": "Đóng",
   "battleIntro": "Số {number} chặn đường! Hãy lập một đẳng thức đúng để đánh bại nó.",
   "victory": "Chiến thắng! Số {number} đã bị đánh bại. +{points} điểm",
-  "monsterBlocks": "Con quái vật đã chống cự! {message}"
+  "monsterBlocks": "Con quái vật đã chống cự! {message}",
+  "toolLevel": "Cấp độ công cụ",
+  "numberDifficulty": "Độ khó của số",
+  "difficultyAny": "Bất kỳ (ngẫu nhiên)",
+  "difficultyVeryHard": "Rất khó",
+  "difficultyHardest": "Khó nhất",
+  "difficultyBadge": "Độ khó của số: {name}",
+  "noNumbersHere": "Không còn số nào chưa giải trong tổ hợp này. Hãy thử cấp độ công cụ hoặc độ khó khác.",
+  "helpNote5": "Hai thiết lập quyết định thử thách: cấp độ công cụ (được dùng toán tử nào) và độ khó của số (con số đó khó đến đâu). Các số khó nhất là những số mà tìm kiếm Emplake gốc không giải được; chúng chỉ xuất hiện khi có lời giải ở cấp độ công cụ đã chọn."
 }

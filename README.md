@@ -40,3 +40,11 @@ flutter build web && firebase deploy --only hosting
 
 Os arquivos `app_localizations*.dart` são gerados e não ficam no repositório
 nesta versão; `flutter pub get` e `flutter build` também os geram.
+
+## Dois níveis: ferramentas e dificuldade do número
+
+* **Nível de ferramentas** (Fácil, Intermediário, Avançado, Difícil): quais operadores podem ser usados.
+* **Dificuldade do número**: baseada na complexidade de `allSolutions-9676-rank.txt` (Emplake-data), guardada de forma compacta em `assets/data/complexity.txt` (`número:complexidade`).
+  1–6 fácil · 7–11 intermediário · 12–15 difícil · 16–17 muito difícil · fora do arquivo: dificílimo.
+* Na tela de jogo o jogador escolhe uma dificuldade ou "Qualquer (sorteio)"; o número sorteado sempre mostra a sua dificuldade.
+* O sorteio só entrega números que têm solução no nível de ferramentas escolhido e que o jogador ainda não resolveu (lógica em `lib/providers/game_provider.dart`, tabela em `lib/core/difficulty.dart`).

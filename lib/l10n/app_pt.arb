@@ -131,5 +131,14 @@
   "victory": "Vitória! O número {number} foi derrotado. +{points} pts",
   "@victory": {"placeholders": {"number": {"type": "String"}, "points": {"type": "int"}}},
   "monsterBlocks": "O monstro resistiu! {message}",
-  "@monsterBlocks": {"placeholders": {"message": {"type": "String"}}}
+  "@monsterBlocks": {"placeholders": {"message": {"type": "String"}}},
+  "toolLevel": "Nível de ferramentas",
+  "numberDifficulty": "Dificuldade do número",
+  "difficultyAny": "Qualquer (sorteio)",
+  "difficultyVeryHard": "Muito difícil",
+  "difficultyHardest": "Dificílimo",
+  "difficultyBadge": "Dificuldade do número: {name}",
+  "@difficultyBadge": {"placeholders": {"name": {"type": "String"}}},
+  "noNumbersHere": "Não há mais números sem resolver nesta combinação. Tente outro nível de ferramentas ou outra dificuldade.",
+  "helpNote5": "Dois níveis definem o desafio: o de ferramentas (quais operadores você pode usar) e o de dificuldade do número (quão difícil é aquele número). Os dificílimos são os que a busca do Emplake original não conseguiu resolver; só aparecem se houver solução no nível de ferramentas escolhido."
 }

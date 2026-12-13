@@ -121,5 +121,13 @@
   "close": "关闭",
   "battleIntro": "数字 {number} 挡住了去路！组成一个成立的等式来打败它。",
   "victory": "胜利！数字 {number} 被击败了。+{points} 分",
-  "monsterBlocks": "怪物顶住了！{message}"
+  "monsterBlocks": "怪物顶住了！{message}",
+  "toolLevel": "工具等级",
+  "numberDifficulty": "数字难度",
+  "difficultyAny": "任意（随机）",
+  "difficultyVeryHard": "很难",
+  "difficultyHardest": "最难",
+  "difficultyBadge": "数字难度：{name}",
+  "noNumbersHere": "此组合下已没有未解答的数字。请尝试其他工具等级或难度。",
+  "helpNote5": "挑战由两项设置决定：工具等级（可使用哪些运算符）和数字难度（这个数字本身有多难）。最难的数字是原版 Emplake 搜索未能解出的数字，只有在所选工具等级下存在解时才会出现。"
 }

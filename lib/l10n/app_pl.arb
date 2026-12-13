@@ -121,5 +121,13 @@
   "close": "Zamknij",
   "battleIntro": "Liczba {number} blokuje drogę! Ułóż prawdziwą równość, aby ją pokonać.",
   "victory": "Zwycięstwo! Liczba {number} pokonana. +{points} pkt",
-  "monsterBlocks": "Potwór się oparł! {message}"
+  "monsterBlocks": "Potwór się oparł! {message}",
+  "toolLevel": "Poziom narzędzi",
+  "numberDifficulty": "Trudność liczby",
+  "difficultyAny": "Dowolna (losowo)",
+  "difficultyVeryHard": "Bardzo trudne",
+  "difficultyHardest": "Najtrudniejsze",
+  "difficultyBadge": "Trudność liczby: {name}",
+  "noNumbersHere": "Dla tej kombinacji nie zostały już nierozwiązane liczby. Spróbuj innego poziomu narzędzi lub innej trudności.",
+  "helpNote5": "Wyzwanie określają dwa ustawienia: poziom narzędzi (jakich operatorów wolno użyć) i trudność liczby (jak trudna jest dana liczba). Najtrudniejsze liczby to te, których nie rozwiązało oryginalne wyszukiwanie Emplake; pojawiają się tylko wtedy, gdy na wybranym poziomie narzędzi istnieje rozwiązanie."
 }

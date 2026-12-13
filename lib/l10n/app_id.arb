@@ -121,5 +121,13 @@
   "close": "Tutup",
   "battleIntro": "Angka {number} menghalangi jalan! Susun persamaan yang benar untuk mengalahkannya.",
   "victory": "Menang! Angka {number} dikalahkan. +{points} poin",
-  "monsterBlocks": "Monster bertahan! {message}"
+  "monsterBlocks": "Monster bertahan! {message}",
+  "toolLevel": "Tingkat alat",
+  "numberDifficulty": "Kesulitan angka",
+  "difficultyAny": "Apa saja (acak)",
+  "difficultyVeryHard": "Sangat sulit",
+  "difficultyHardest": "Tersulit",
+  "difficultyBadge": "Kesulitan angka: {name}",
+  "noNumbersHere": "Tidak ada angka yang belum terpecahkan untuk kombinasi ini. Coba tingkat alat atau kesulitan lain.",
+  "helpNote5": "Dua pengaturan menentukan tantangan: tingkat alat (operator yang boleh dipakai) dan kesulitan angka (seberapa sulit angka itu). Angka tersulit adalah yang tidak bisa dipecahkan oleh pencarian Emplake asli; angka itu hanya muncul jika ada solusi pada tingkat alat yang dipilih."
 }

@@ -121,5 +121,13 @@
   "close": "Kapat",
   "battleIntro": "{number} sayısı yolu kapatıyor! Onu yenmek için doğru bir eşitlik kur.",
   "victory": "Zafer! {number} sayısı yenildi. +{points} puan",
-  "monsterBlocks": "Canavar direndi! {message}"
+  "monsterBlocks": "Canavar direndi! {message}",
+  "toolLevel": "Araç düzeyi",
+  "numberDifficulty": "Sayının zorluğu",
+  "difficultyAny": "Herhangi (rastgele)",
+  "difficultyVeryHard": "Çok zor",
+  "difficultyHardest": "En zor",
+  "difficultyBadge": "Sayının zorluğu: {name}",
+  "noNumbersHere": "Bu kombinasyonda çözülmemiş sayı kalmadı. Başka bir araç düzeyi veya zorluk deneyin.",
+  "helpNote5": "Meydan okumayı iki ayar belirler: araç düzeyi (hangi operatörleri kullanabilirsiniz) ve sayının zorluğu (o sayının ne kadar zor olduğu). En zor sayılar, özgün Emplake aramasının çözemediği sayılardır; yalnızca seçilen araç düzeyinde bir çözüm varsa görünürler."
 }

@@ -121,5 +121,13 @@
   "close": "Isara",
   "battleIntro": "Hinaharangan ng numerong {number} ang daan! Bumuo ng tamang equation para talunin ito.",
   "victory": "Panalo! Natalo ang numerong {number}. +{points} pts",
-  "monsterBlocks": "Nanlaban ang halimaw! {message}"
+  "monsterBlocks": "Nanlaban ang halimaw! {message}",
+  "toolLevel": "Antas ng mga kasangkapan",
+  "numberDifficulty": "Hirap ng numero",
+  "difficultyAny": "Kahit alin (random)",
+  "difficultyVeryHard": "Napakahirap",
+  "difficultyHardest": "Pinakamahirap",
+  "difficultyBadge": "Hirap ng numero: {name}",
+  "noNumbersHere": "Wala nang hindi nalulutas na numero sa kombinasyong ito. Subukan ang ibang antas ng kasangkapan o ibang hirap.",
+  "helpNote5": "Dalawang setting ang bumubuo sa hamon: ang antas ng kasangkapan (aling mga operator ang puwedeng gamitin) at ang hirap ng numero (gaano kahirap ang numerong iyon). Ang pinakamahirap na numero ay ang hindi nalutas ng orihinal na paghahanap ng Emplake; lumilitaw lang ang mga ito kung may solusyon sa napiling antas ng kasangkapan."
 }

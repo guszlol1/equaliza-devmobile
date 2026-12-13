@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/difficulty.dart';
 import '../core/expression.dart';
 import '../core/level.dart';
 import '../core/palette.dart';
@@ -19,6 +20,14 @@ extension L10nDomain on AppLocalizations {
         Level.intermediate => levelIntermediate,
         Level.advanced => levelAdvanced,
         Level.hard => levelHard,
+      };
+
+  String difficultyName(NumberDifficulty d) => switch (d) {
+        NumberDifficulty.easy => levelEasy,
+        NumberDifficulty.intermediate => levelIntermediate,
+        NumberDifficulty.hard => levelHard,
+        NumberDifficulty.veryHard => difficultyVeryHard,
+        NumberDifficulty.hardest => difficultyHardest,
       };
 
   String levelDescription(Level level) => switch (level) {

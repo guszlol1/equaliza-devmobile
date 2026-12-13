@@ -121,5 +121,13 @@
   "close": "Chiudi",
   "battleIntro": "Il numero {number} blocca la strada! Forma un'uguaglianza vera per sconfiggerlo.",
   "victory": "Vittoria! Il numero {number} è sconfitto. +{points} pt",
-  "monsterBlocks": "Il mostro ha resistito! {message}"
+  "monsterBlocks": "Il mostro ha resistito! {message}",
+  "toolLevel": "Livello degli strumenti",
+  "numberDifficulty": "Difficoltà del numero",
+  "difficultyAny": "Qualsiasi (casuale)",
+  "difficultyVeryHard": "Molto difficile",
+  "difficultyHardest": "Difficilissimo",
+  "difficultyBadge": "Difficoltà del numero: {name}",
+  "noNumbersHere": "Non ci sono più numeri da risolvere con questa combinazione. Prova un altro livello di strumenti o un'altra difficoltà.",
+  "helpNote5": "Due impostazioni definiscono la sfida: il livello degli strumenti (quali operatori puoi usare) e la difficoltà del numero (quanto è difficile quel numero). I difficilissimi sono quelli che la ricerca originale di Emplake non ha saputo risolvere; compaiono solo se esiste una soluzione al livello di strumenti scelto."
 }

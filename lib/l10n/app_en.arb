@@ -121,5 +121,13 @@
   "close": "Close",
   "battleIntro": "Number {number} blocks the way! Build a true equation to defeat it.",
   "victory": "Victory! Number {number} is defeated. +{points} pts",
-  "monsterBlocks": "The monster resisted! {message}"
+  "monsterBlocks": "The monster resisted! {message}",
+  "toolLevel": "Tool level",
+  "numberDifficulty": "Number difficulty",
+  "difficultyAny": "Any (random)",
+  "difficultyVeryHard": "Very hard",
+  "difficultyHardest": "Hardest",
+  "difficultyBadge": "Number difficulty: {name}",
+  "noNumbersHere": "No unsolved numbers are left for this combination. Try another tool level or number difficulty.",
+  "helpNote5": "Two settings define the challenge: the tool level (which operators you may use) and the number difficulty (how hard that particular number is). The hardest numbers are the ones the original Emplake search could not solve; they only appear when a solution exists at the chosen tool level."
 }

@@ -100,6 +100,7 @@ class _HelpDialog extends StatelessWidget {
         bullet(l10n.helpNote2),
         bullet(l10n.helpNote3),
         bullet(l10n.helpNote4),
+        bullet(l10n.helpNote5),
       ],
     );
   }

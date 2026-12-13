@@ -121,5 +121,13 @@
   "close": "閉じる",
   "battleIntro": "数字 {number} が行く手をふさいだ！正しい等式を作って倒そう。",
   "victory": "勝利！数字 {number} を倒した。+{points}点",
-  "monsterBlocks": "モンスターが耐えた！{message}"
+  "monsterBlocks": "モンスターが耐えた！{message}",
+  "toolLevel": "ツールのレベル",
+  "numberDifficulty": "数字の難易度",
+  "difficultyAny": "指定なし（ランダム）",
+  "difficultyVeryHard": "とても難しい",
+  "difficultyHardest": "最難関",
+  "difficultyBadge": "数字の難易度：{name}",
+  "noNumbersHere": "この組み合わせには未解決の数字が残っていません。別のツールレベルか難易度を試してください。",
+  "helpNote5": "挑戦の内容は2つの設定で決まります。ツールのレベル（使える演算子）と、数字の難易度（その数字自体の難しさ）です。最難関の数字は、元のEmplakeの探索で解けなかったもので、選んだツールレベルで解がある場合にだけ出題されます。"
 }

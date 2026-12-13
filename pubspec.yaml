@@ -77,6 +77,9 @@ flutter:
   uses-material-design: true
   generate: true
 
+  assets:
+    - assets/data/complexity.txt
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

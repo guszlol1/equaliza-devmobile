@@ -121,5 +121,13 @@
   "close": "Fermer",
   "battleIntro": "Le nombre {number} bloque le chemin ! Formez une égalité vraie pour le vaincre.",
   "victory": "Victoire ! Le nombre {number} est vaincu. +{points} pts",
-  "monsterBlocks": "Le monstre a résisté ! {message}"
+  "monsterBlocks": "Le monstre a résisté ! {message}",
+  "toolLevel": "Niveau d'outils",
+  "numberDifficulty": "Difficulté du nombre",
+  "difficultyAny": "N'importe laquelle (au hasard)",
+  "difficultyVeryHard": "Très difficile",
+  "difficultyHardest": "Le plus difficile",
+  "difficultyBadge": "Difficulté du nombre : {name}",
+  "noNumbersHere": "Il ne reste aucun nombre non résolu pour cette combinaison. Essayez un autre niveau d'outils ou une autre difficulté.",
+  "helpNote5": "Deux réglages définissent le défi : le niveau d'outils (les opérateurs autorisés) et la difficulté du nombre (à quel point ce nombre est dur). Les plus difficiles sont ceux que la recherche d'Emplake d'origine n'a pas pu résoudre ; ils n'apparaissent que s'il existe une solution au niveau d'outils choisi."
 }
