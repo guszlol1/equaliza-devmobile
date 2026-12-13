@@ -1,0 +1,11 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Este projeto usa package:flutter/material.dart porque os pacotes exigidos
+    # (firebase_ui_auth, curved_navigation_bar, flutter_math_fork...) ainda
+    # dependem dele; o aviso de migracao para material_ui nao se aplica aqui.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - web/**
